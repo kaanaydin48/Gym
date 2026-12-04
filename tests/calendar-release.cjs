@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict');const {boot,setRemote,setFail}=require('./sync-harness.cjs');
+(async()=>{setRemote(null);setFail(false);const a=boot();await a.ctx.gymReady;
+a.run(`state.days={'2026-12-01':{kind:'workout',name:'Done',finished:2,started:1,exercises:[]},'2026-12-02':{kind:'workout',name:'Plan',exercises:[]},'2026-12-03':{kind:'rest'},'2026-12-04':{kind:'workout',name:'Progress',started:1,exercises:[]}};month=new Date(2026,11,1);selected='2026-12-04'`);
+const before=a.run('JSON.stringify(state)');const html=a.run('calendarView()');
+assert.match(html,/Tamamlandı/);assert.match(html,/Planlandı/);assert.match(html,/Devam ediyor/);assert.match(html,/Dinlenme/);assert.match(html,/calendar-planned-dot/);assert.match(html,/Bu hafta dağılımı/);assert.equal(a.run('JSON.stringify(state)'),before);
+a.run('month=new Date(2028,1,1)');assert.match(a.run('calendarView()'),/2028-02-29/);a.run('shiftMonth(1)');assert.match(a.run('calendarView()'),/2028-03-31/);assert.equal(a.run('JSON.stringify(state)'),before);if(process.env.CALENDAR_PREVIEW)require('node:fs').writeFileSync(process.env.CALENDAR_PREVIEW,html);console.log('Calendar states, leap year, month navigation and data preservation passed');})();
