@@ -76,7 +76,20 @@ function programNote(p){
 }
 function beginnerCard(){return `<section class="card"><span class="badge">HER ZAMAN KULLANILABİLİR</span><h2>${esc(beginnerProgram.name)}</h2><p>Haftada 3 gün · 8 hareket · 16 set</p><button onclick="showBeginnerProgram()">Programı görüntüle</button></section>`;}
 function showBeginnerProgram(){show(`<h2>${esc(beginnerProgram.name)}</h2>${programNote(beginnerProgram)}${beginnerProgram.exercises.map(e=>`<div class="list-item"><h3>${esc(e.name)}</h3><p>${e.sets} × ${esc(e.reps)} ${e.duration?'sn':'tekrar'} · ${esc(e.restLabel)} sn dinlenme</p></div>`).join('')}<button onclick="$('modal').close();go('workout')">Antrenmanda seç</button>`);}
+function assignedSessions(){
+ const p=coachAssignedProgram;
+ if(!p)return [];
+ if(!Array.isArray(p.sessions)||!p.sessions.length)return [{value:'coach',p}];
+ return p.sessions.map((s,i)=>({value:'coach-'+i,p:{...s,id:p.id+'-'+i,version:p.version,note:s.note||p.note}}));
+}
 function selectablePrograms(){
+ if(gymAccount.role==='member'&&coachAssignedProgram?.sessions?.length){
+  const options=assignedSessions();
+  const weekday=new Date(selected+'T12:00:00').getDay();
+  const index=options.findIndex(o=>o.p.weekday===weekday);
+  if(index>0)options.unshift(...options.splice(index,1));
+  return [...options,{value:'beginner',p:beginnerProgram}];
+ }
  if(gymAccount.role==='member')return [{value:'beginner',p:beginnerProgram},...(coachAssignedProgram?[{value:'coach',p:coachAssignedProgram}]:[])];
  return [...state.programs.map((p,i)=>({value:String(i),p})),{value:'beginner',p:beginnerProgram}];
 }
@@ -445,6 +458,7 @@ async function refreshCoachProgram(){
   if(error)throw error;
   const p=data?.program;
   if(p&&(!Array.isArray(p.exercises)||typeof p.name!=='string'))throw Error('Program biçimi geçersiz');
+  if(p?.sessions&&(!Array.isArray(p.sessions)||p.sessions.some(s=>typeof s?.name!=='string'||!Array.isArray(s.exercises)||!s.exercises.length)))throw Error('Geçersiz antrenman günü');
   coachAssignedProgram=p?{...p,id:'coach-assigned',version:1}:null;
   coachProgramError='';
  }catch(e){coachProgramError='Koç programı yüklenemedi. Bağlantını kontrol et.';}
@@ -457,6 +471,11 @@ function coachProgramCard(){
  if(coachProgramError)return '<section class="card"><h2>Koçumun programı</h2><p>'+esc(coachProgramError)+'</p><button class="secondary" onclick="refreshCoachProgram()">Tekrar dene</button></section>';
  if(!coachAssignedProgram)return '<section class="card"><h2>Koçumun programı</h2><p>Henüz atanmış program yok.</p></section>';
  const p=coachAssignedProgram;
+ if(p.sessions?.length){
+  const rows=p.sessions.map(s=>'<details class="list-item"><summary><strong>'+esc(s.name)+'</strong></summary>'+
+   s.exercises.map(e=>'<p>'+esc(e.name)+' · '+esc(e.sets)+' × '+esc(e.reps)+(e.duration?' sn':'')+'</p>').join('')+'</details>').join('');
+  return '<section class="card"><span class="badge">KOÇ TARAFINDAN ATANDI</span><h2>'+esc(p.name)+'</h2>'+rows+programNote(p)+'<button onclick="go(&quot;workout&quot;)">Antrenmanda seç →</button></section>';
+ }
  return '<section class="card"><span class="badge">KOÇ TARAFINDAN ATANDI</span><h2>'+esc(p.name)+'</h2><p>'+p.exercises.length+' hareket · düzenlenemez</p><div class="actions"><button onclick="go(&quot;workout&quot;)">Antrenmanda seç →</button></div></section>';
 }
 function assignment(){return `<section class="card"><h2>Bu günü planla</h2><label>Program<select id="assignProgram">${selectablePrograms().map(({value,p})=>`<option value="${value}" ${gymAccount.role!=='member'&&value===String(state.active)?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><div class="actions plan-day-actions"><button type="button" class="secondary rest-day-action" onclick="setRest()" aria-label="Dinlenme günü olarak kaydet"><span aria-hidden="true">☾</span> Dinlenme günü</button><button type="button" onclick="assignWorkout()">Antrenman ata</button></div></section>`}
