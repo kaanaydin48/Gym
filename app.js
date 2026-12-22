@@ -457,8 +457,13 @@ async function refreshCoachProgram(){
   const {data,error}=await gymAccount.client.from('coach_program_assignments').select('program,updated_at').eq('member_id',gymAccount.user.id).maybeSingle();
   if(error)throw error;
   const p=data?.program;
-  if(p&&(!Array.isArray(p.exercises)||typeof p.name!=='string'))throw Error('Program biçimi geçersiz');
-  if(p?.sessions&&(!Array.isArray(p.sessions)||p.sessions.some(s=>typeof s?.name!=='string'||!Array.isArray(s.exercises)||!s.exercises.length)))throw Error('Geçersiz antrenman günü');
+  if(p){
+   const validDay=day=>typeof day?.name==='string'&&Array.isArray(day.exercises)&&day.exercises.length>0;
+   if(typeof p.name!=='string'||(p.sessions!=null&&!Array.isArray(p.sessions)))throw Error('Program biçimi geçersiz');
+   if(p.sessions?.length){
+    if(!p.sessions.every(validDay))throw Error('Geçersiz antrenman günü');
+   }else if(!validDay(p))throw Error('Program biçimi geçersiz');
+  }
   coachAssignedProgram=p?{...p,id:'coach-assigned',version:1}:null;
   coachProgramError='';
  }catch(e){coachProgramError='Koç programı yüklenemedi. Bağlantını kontrol et.';}
