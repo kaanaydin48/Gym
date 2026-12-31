@@ -52,31 +52,32 @@ test('leap year and month navigation preserve all account data',async()=>{
 });
 test('PWA versioned assets agree and prior static-only cache behavior is preserved',()=>{
  const html=fs.readFileSync('index.html','utf8'),auth=fs.readFileSync('auth-guard.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
- for(const file of ['style.css','auth-guard.js'])assert(html.includes(file+'?v=calendar-20261231')&&sw.includes(file+'?v=calendar-20261231'));
- assert(auth.includes('app.js?v=calendar-20261231')&&sw.includes('app.js?v=calendar-20261231'));
- assert.match(html,/updateViaCache:'none'/);assert.match(sw,/gym-tracker-cache-v27-calendar/);
+ const version=auth.match(/app\.js\?v=([\w-]+)/)?.[1];assert(version);
+ for(const file of ['style.css','auth-guard.js'])assert(html.includes(file+'?v='+version)&&sw.includes(file+'?v='+version));
+ assert(sw.includes('app.js?v='+version));
+ assert.match(html,/updateViaCache:'none'/);assert.match(sw,/gym-tracker-cache-v\d+-[\w-]+/);
  assert.match(sw,/request.method!=='GET'\|\|!staticUrls.has\(request.url\)/);
  assert.match(sw,/cache:'reload'/);
  assert.match(sw,/cacheName:CACHE/);
 });
 test('service worker upgrades only its own cache and uses cached static files when offline',async()=>{
  const listeners={},deleted=[],installed=[],claimed=[],skipped=[];
- const cacheName='gym-tracker-cache-v27-calendar',base='https://test.invalid/Gym/';
+ const sw=fs.readFileSync('sw.js','utf8'),cacheName=sw.match(/const CACHE='([^']+)'/)[1],version=sw.match(/app\.js\?v=([\w-]+)/)[1],base='https://test.invalid/Gym/';
  let offline=false;
  const context={
   URL,Set,Promise,Request,Response,
   self:{location:{href:base+'sw.js'},addEventListener:(type,fn)=>{listeners[type]=fn},skipWaiting:async()=>skipped.push(true),clients:{claim:async()=>claimed.push(true)}},
-  caches:{open:async(name)=>({addAll:async requests=>{assert.equal(name,cacheName);installed.push(...requests)}}),keys:async()=>['gym-tracker-cache-v26-coach-days',cacheName,'other-app'],delete:async name=>deleted.push(name),match:async(req,opts)=>{assert.equal(opts.cacheName,cacheName);return new Response('cached:'+req.url)}},
+  caches:{open:async(name)=>({addAll:async requests=>{assert.equal(name,cacheName);installed.push(...requests)}}),keys:async()=>['gym-tracker-cache-v27-calendar',cacheName,'other-app'],delete:async name=>deleted.push(name),match:async(req,opts)=>{assert.equal(opts.cacheName,cacheName);return new Response('cached:'+req.url)}},
   fetch:async request=>{if(offline)throw Error('offline');return new Response('network:'+request.url)}
  };
  vm.createContext(context);vm.runInContext(fs.readFileSync('sw.js','utf8'),context);
  let pending;
  listeners.install({waitUntil:p=>{pending=p}});await pending;
- assert(installed.some(r=>r.url===base+'app.js?v=calendar-20261231'&&r.cache==='reload'));
+ assert(installed.some(r=>r.url===base+'app.js?v='+version&&r.cache==='reload'));
  assert.equal(skipped.length,1);
  listeners.activate({waitUntil:p=>{pending=p}});await pending;
- assert.deepEqual(deleted,['gym-tracker-cache-v26-coach-days']);assert.equal(claimed.length,1);
- const request=new Request(base+'app.js?v=calendar-20261231');
+ assert.deepEqual(deleted,['gym-tracker-cache-v27-calendar']);assert.equal(claimed.length,1);
+ const request=new Request(base+'app.js?v='+version);
  listeners.fetch({request,respondWith:p=>{pending=p}});assert.match(await (await pending).text(),/^network:/);
  offline=true;
  listeners.fetch({request,respondWith:p=>{pending=p}});assert.match(await (await pending).text(),/^cached:/);
