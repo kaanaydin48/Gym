@@ -888,7 +888,7 @@ function calendarFlowSummary(){
   return `<button type="button" class="period-flow-item" style="--flow-color:${color}" data-flow-share="${share}" onclick="pickCalendarFlowExercise(${i})" aria-pressed="false" aria-label="${esc(item.name)} akışını vurgula"><span class="period-flow-icon" aria-hidden="true">${GymMotion.icon(item.name,0,0,56)}</span><span class="period-flow-label"><span class="period-flow-name">${esc(item.name)}</span><small class="period-flow-max">Maks. ${num(kgDisplay(item.max))} ${unit}</small></span><span class="period-flow-values"><strong>${num(kgDisplay(item.volume))} ${unit}</strong><small>%${share.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})}</small></span><span class="period-flow-meter"><span class="period-flow-track"><i style="width:${share}%"></i></span></span></button>`;
   }).join('');
  }).join('');
- return `<section class="card period-flow-card"><div class="home-flow-heading"><h2>Hacim akışı</h2><button type="button" class="link home-history-button" onclick="openWorkoutHistory()" aria-label="Antrenman geçmişini aç" title="Antrenman geçmişi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2"/></svg></button></div>${homePeriodControls()}<p class="period-flow-date" aria-live="polite">${growthPeriod==='latest'&&!rows.length?'':date}</p>${growthPeriod==='latest'&&rows.length?`<p class="home-workout-name">${esc(rows[0][1].name||'Antrenman')}</p>`:''}<p class="period-flow-count">${rows.length} antrenman · ${data.sets} tamamlanan set</p>${data.sets?`<div class="period-flow"><svg class="period-flow-ribbons" aria-hidden="true"></svg><div class="period-flow-total"><small>TOPLAM HACİM</small><strong>${num(kgDisplay(data.volume))} ${unit}</strong></div><div class="period-flow-items">${items}</div></div><p class="period-flow-selection" aria-live="polite">Bir harekete dokunarak akışını vurgula.</p>${data.volume?'':'<p class="muted">Bu dönemde harici ağırlık hacmi yok.</p>'}`:`<p class="empty">${growthPeriod==='latest'?(rows.length?'Bu antrenmanda tamamlanmış set yok.':'Henüz tamamlanmış antrenman yok.'):'Bu dönemde henüz tamamlanmış antrenman yok.'}</p>`}</section>`;
+ return `<section class="card period-flow-card"><div class="home-flow-heading"><h2>Hacim akışı</h2><div class="home-flow-actions"><button type="button" class="link home-muscle-map-button" onclick="openMuscleMap()" aria-label="Kas anatomisini aç" title="Kas anatomisi">Kas haritası</button><button type="button" class="link home-history-button" onclick="openWorkoutHistory()" aria-label="Antrenman geçmişini aç" title="Antrenman geçmişi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2"/></svg></button></div></div>${homePeriodControls()}<p class="period-flow-date" aria-live="polite">${growthPeriod==='latest'&&!rows.length?'':date}</p>${growthPeriod==='latest'&&rows.length?`<p class="home-workout-name">${esc(rows[0][1].name||'Antrenman')}</p>`:''}<p class="period-flow-count">${rows.length} antrenman · ${data.sets} tamamlanan set</p>${data.sets?`<div class="period-flow"><svg class="period-flow-ribbons" aria-hidden="true"></svg><div class="period-flow-total"><small>TOPLAM HACİM</small><strong>${num(kgDisplay(data.volume))} ${unit}</strong></div><div class="period-flow-items">${items}</div></div><p class="period-flow-selection" aria-live="polite">Bir harekete dokunarak akışını vurgula.</p>${data.volume?'':'<p class="muted">Bu dönemde harici ağırlık hacmi yok.</p>'}`:`<p class="empty">${growthPeriod==='latest'?(rows.length?'Bu antrenmanda tamamlanmış set yok.':'Henüz tamamlanmış antrenman yok.'):'Bu dönemde henüz tamamlanmış antrenman yok.'}</p>`}</section>`;
 }
 function drawHomeFlowRibbons(){
  const host=document.querySelector('.period-flow');if(!host)return;
@@ -1014,3 +1014,41 @@ function applyWorkoutChangesToTemplate(){
  state.programs[index]=next;d.flexTemplateApplied=true;
  save();$('modal').close();render();toast('Programın yeni sürümü cihazda saklandı; bulut kaydı sıraya alındı.');
 }
+
+
+// Kas Anatomisi V1: an independent, read-only period/detail view.
+let muscleMapPeriod='week',muscleMapSelected='chest',muscleMapExercise=-1,muscleMapMode='weight';
+function muscleMapRows(period=muscleMapPeriod){
+ const all=growthRows().filter(([,day])=>day.finished&&day.kind==='workout');
+ let bounds=period==='latest'?{start:all.at(-1)?.[0]||today,end:all.at(-1)?.[0]||today}:growthBounds(period);
+ if(period==='all')bounds={start:all[0]?.[0]||today,end:today};
+ return {bounds,rows:all.filter(([date])=>date>=bounds.start&&date<=bounds.end)};
+}
+function renderMuscleMap(focus){
+ if(!globalThis.GymMuscleMap){toast('Kas haritası yüklenemedi. Uygulamayı yeniden aç.');return}
+ const {bounds,rows}=muscleMapRows(),model=GymMuscleMap.collect(rows,validWorkoutSets);
+ if(!model.groups[muscleMapSelected])muscleMapSelected='chest';
+ show(GymMuscleMap.render(model,{period:muscleMapPeriod,selected:muscleMapSelected,exercise:muscleMapExercise,mode:muscleMapMode,unit:state.settings.unit==='lb'?'lb':'kg',dateLabel:fmtDate(bounds.start)+(bounds.start===bounds.end?'':' – '+fmtDate(bounds.end))}));
+ if(focus)$('modalBody').querySelector(focus)?.focus?.();
+}
+function openMuscleMap(){
+ muscleMapPeriod='week';muscleMapSelected='chest';muscleMapExercise=-1;muscleMapMode='weight';renderMuscleMap('[data-mm-period="week"]');
+}
+function setMuscleMapPeriod(period){
+ if(!['latest','week','month','all'].includes(period))return;
+ muscleMapPeriod=period;muscleMapExercise=-1;muscleMapMode='weight';renderMuscleMap('[data-mm-period="'+period+'"]');
+}
+function selectMuscleMap(id,source){
+ if(!globalThis.GymMuscleMap||!Object.hasOwn(GymMuscleMap.labels,id))return;
+ muscleMapSelected=id;muscleMapExercise=-1;muscleMapMode='weight';
+ const side=source?.closest?.('.mm-bodies > div')?.querySelector?.('svg')?.getAttribute?.('aria-label');
+ renderMuscleMap(side?'svg[aria-label="'+side+'"] [data-muscle="'+id+'"]':'[data-mm-group="'+id+'"]');
+}
+function muscleMapKey(event,id,source){if(event.key==='Enter'||event.key===' '){event.preventDefault();selectMuscleMap(id,source)}}
+function selectMuscleMapExercise(index){
+ if(!Number.isInteger(index)||index<0)return;
+ const model=GymMuscleMap.collect(muscleMapRows().rows,validWorkoutSets);
+ if(!model.groups[muscleMapSelected]?.movements[index])return;
+ muscleMapExercise=muscleMapExercise===index?-1:index;muscleMapMode='weight';renderMuscleMap('[data-mm-exercise="'+index+'"]');
+}
+function setMuscleMapChart(mode){if(!['weight','reps','volume'].includes(mode))return;muscleMapMode=mode;renderMuscleMap('[data-mm-mode="'+mode+'"]')}
