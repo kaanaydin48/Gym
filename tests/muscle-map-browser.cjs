@@ -21,7 +21,7 @@ function toast(message){throw Error(message)}
      await page.getByRole('button',{name:'Kas haritası'}).click();
      assert.equal(await page.locator('.mm-figure').count(),2);assert.equal(await page.locator('[data-mm-period="week"]').getAttribute('aria-pressed'),'true');
      assert(await page.locator('.mm-total').innerText().then(s=>s.includes('2 tamamlanan set')));
-     assert(await page.evaluate(()=>{const d=document.querySelector('dialog'),p=document.querySelector('.mm-panel');return document.documentElement.scrollWidth<=innerWidth&&d.scrollWidth<=d.clientWidth+1&&p.scrollWidth<=p.clientWidth+1}),`${name}/${width}/${theme}: overflow`);
+     const sizes=await page.evaluate(()=>{const d=document.querySelector('dialog'),p=document.querySelector('.mm-panel');return {page:document.documentElement.scrollWidth,viewport:innerWidth,dialog:d.scrollWidth,dialogClient:d.clientWidth,panel:p.scrollWidth,panelClient:p.clientWidth}});assert(sizes.page<=sizes.viewport&&sizes.dialog<=sizes.dialogClient+1&&sizes.panel<=sizes.panelClient+1,`${name}/${width}/${theme}: overflow ${JSON.stringify(sizes)}`);
      const back=page.locator('svg[aria-label="Arka görünüm"] [data-muscle="back"]');
      await back.focus();await page.keyboard.press('Enter');
      assert.equal(await page.locator('[data-mm-group="back"]').getAttribute('aria-pressed'),'true');

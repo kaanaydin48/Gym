@@ -460,3 +460,9 @@ body .workout-exercise-card .set-adjust button{background:#404040!important;colo
 @media(max-width:360px){.home-flow-heading{gap:4px}.home-flow-actions .home-muscle-map-button{font-size:11px;padding:6px 3px}.mm-bodies{gap:6px}.mm-groups button{font-size:11px;padding:6px}}
 .mm-set-date{margin-top:7px;font-size:11px}
 .mm-chart details+details{margin-top:8px}
+/* Keep the native dialog and its grid within the actual WebKit content viewport. */
+dialog:has(.mm-panel){box-sizing:border-box;width:calc(100% - 24px);max-width:480px;max-height:88vh;padding:clamp(12px,4vw,24px);overflow-x:hidden;overflow-y:auto}
+dialog:has(.mm-panel) #modalBody{width:100%;max-width:100%;min-width:0}
+.mm-panel{grid-template-columns:minmax(0,1fr);max-width:100%;overflow-wrap:anywhere}
+.mm-panel>*{min-width:0;max-width:100%}
+.mm-figure,.mm-chart svg{overflow:hidden}

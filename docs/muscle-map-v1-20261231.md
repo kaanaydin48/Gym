@@ -8,3 +8,4 @@ User-approved choices: minimal schematic, detail dialog from Hacim Akışı, com
 - A small Kas haritası button is added to Hacim Akışı header; no independent home card. Four period controls and movement detail expansion. Updated version strings and optional module loading preserve existing app on module load failure.
 - Local npm test: 9/9 legacy suites and 61/61 Node tests including five new anatomy tests. Browser fixture tests added for Chromium/WebKit, three widths and three themes; local executable unavailable. Real physical iPhone and real Supabase session not verified.
 - Next: wait for CI; request explicit approval before merging. No production deployment.
+- First GitHub browser run: Chromium 9/9 and first three WebKit combinations passed; WebKit 390 px Classic White overflow failed. Scoped dialog/grid sizing hardened and browser diagnostics improved; rerun required.
